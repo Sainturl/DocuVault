@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocuVault — Secure File Storage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:    #0D1B2A;
+    --navy2:   #152336;
+    --navy3:   #1E3250;
+    --amber:   #F5A623;
+    --amber2:  #FFCA64;
+    --fog:     #C8D8E8;
+    --white:   #F0F6FF;
+    --muted:   #6B8AA8;
+    --danger:  #E05C5C;
+    --success: #4ECDA4;
+    --card-bg: #152336;
+    --border:  #1E3250;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── TOPBAR ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    background: var(--navy2);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 1.25rem; letter-spacing: -0.3px;
+  }
+  .logo-icon { font-size: 1.4rem; }
+  .logo span { color: var(--amber); }
+  nav { display: flex; gap: 8px; }
+  nav button {
+    background: none; border: none; color: var(--fog);
+    font-family: var(--sans); font-size: 0.9rem; font-weight: 500;
+    cursor: pointer; padding: 8px 16px; border-radius: var(--radius-sm);
+    transition: background 0.15s, color 0.15s;
+  }
+  nav button:hover { background: var(--navy3); color: var(--white); }
+  nav button.active { background: var(--amber); color: var(--navy); font-weight: 600; }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 64px 24px 48px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--amber);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    margin-bottom: 16px;
+  }
+  .hero h1 em { font-style: normal; color: var(--amber); }
+  .hero p { color: var(--fog); font-size: 1.05rem; line-height: 1.6; margin-bottom: 32px; }
+  .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: var(--radius-sm);
+    font-family: var(--sans); font-weight: 600; font-size: 0.95rem;
+    cursor: pointer; border: none; transition: all 0.18s;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--amber); color: var(--navy); }
+  .btn-primary:hover { background: var(--amber2); transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--fog); border: 1.5px solid var(--navy3); }
+  .btn-outline:hover { border-color: var(--amber); color: var(--amber); }
+  .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #c94a4a; }
+  .btn-success { background: var(--success); color: var(--navy); }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: flex; justify-content: center; gap: 48px;
+    padding: 20px 24px;
+    background: var(--navy2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-val { font-size: 1.5rem; font-weight: 700; color: var(--amber); font-family: var(--mono); }
+  .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-section { margin-bottom: 48px; }
+  .section-title {
+    font-size: 1.1rem; font-weight: 600; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .upload-zone {
+    border: 2px dashed var(--navy3);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--navy2);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--amber);
+    background: rgba(245,166,35,0.05);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+  }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .upload-zone h3 { font-size: 1.1rem; margin-bottom: 6px; }
+  .upload-zone p { color: var(--muted); font-size: 0.88rem; }
+  .upload-zone .formats {
+    margin-top: 12px;
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+  }
+  .tag {
+    font-family: var(--mono); font-size: 0.72rem;
+    padding: 3px 10px; border-radius: 99px;
+    background: var(--navy3); color: var(--fog);
+  }
+
+  /* UPLOAD FORM */
+  .upload-form {
+    background: var(--navy2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-top: 20px;
+    display: none;
+  }
+  .upload-form.visible { display: block; }
+  .form-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 0.83rem; color: var(--fog); font-weight: 500; }
+  input[type="text"], input[type="password"], select, textarea {
+    background: var(--navy); border: 1.5px solid var(--navy3);
+    border-radius: var(--radius-sm);
+    color: var(--white); font-family: var(--sans); font-size: 0.9rem;
+    padding: 10px 14px; outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--amber); }
+  textarea { resize: vertical; min-height: 80px; }
+  select option { background: var(--navy2); }
+
+  .lock-toggle {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px;
+    background: var(--navy);
+    border: 1.5px solid var(--navy3);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s;
+    grid-column: 1 / -1;
+  }
+  .lock-toggle:hover { border-color: var(--amber); }
+  .lock-toggle.locked { border-color: var(--amber); background: rgba(245,166,35,0.07); }
+  .toggle-switch {
+    width: 42px; height: 24px;
+    background: var(--navy3); border-radius: 99px;
+    position: relative; transition: background 0.2s; flex-shrink: 0;
+  }
+  .toggle-switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%; background: var(--fog);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .lock-toggle.locked .toggle-switch { background: var(--amber); }
+  .lock-toggle.locked .toggle-switch::after { transform: translateX(18px); background: var(--navy); }
+  .lock-text { flex: 1; }
+  .lock-text strong { display: block; font-size: 0.9rem; }
+  .lock-text span { font-size: 0.8rem; color: var(--muted); }
+
+  .pin-field {
+    grid-column: 1 / -1;
+    display: none;
+  }
+  .pin-field.visible { display: block; }
+
+  /* ── FILES GRID ── */
+  .files-section { }
+  .files-controls {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .search-wrap {
+    flex: 1; min-width: 200px;
+    position: relative;
+  }
+  .search-wrap input {
+    width: 100%; padding-left: 40px;
+  }
+  .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: 1rem;
+  }
+  .filter-tabs { display: flex; gap: 6px; }
+  .filter-tab {
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    background: var(--navy2); border: 1.5px solid var(--border);
+    color: var(--fog); font-size: 0.83rem; font-weight: 500;
+    cursor: pointer; font-family: var(--sans); transition: all 0.15s;
+  }
+  .filter-tab:hover { border-color: var(--amber); color: var(--amber); }
+  .filter-tab.active { background: var(--amber); color: var(--navy); border-color: var(--amber); }
+
+  .files-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  /* FILE CARD */
+  .file-card {
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex; flex-direction: column; gap: 12px;
+    transition: border-color 0.15s, transform 0.15s;
+    position: relative; overflow: hidden;
+  }
+  .file-card:hover { border-color: var(--navy3); transform: translateY(-2px); }
+  .file-card.locked-card { border-color: rgba(245,166,35,0.3); }
+  .file-card.locked-card:hover { border-color: var(--amber); }
+
+  .card-top { display: flex; align-items: flex-start; gap: 12px; }
+  .file-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+  .icon-pdf { background: rgba(224,92,92,0.15); }
+  .icon-doc { background: rgba(78,173,250,0.15); }
+  .icon-xls { background: rgba(78,205,164,0.15); }
+  .icon-img { background: rgba(199,136,255,0.15); }
+  .icon-zip { background: rgba(245,166,35,0.15); }
+  .icon-txt { background: rgba(200,216,232,0.15); }
+  .icon-vid { background: rgba(255,100,100,0.15); }
+  .icon-default { background: rgba(107,138,168,0.15); }
+
+  .file-meta { flex: 1; min-width: 0; }
+  .file-name {
+    font-weight: 600; font-size: 0.95rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .file-info {
+    font-size: 0.78rem; color: var(--muted); font-family: var(--mono);
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+
+  .lock-badge {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(245,166,35,0.15); border: 1px solid rgba(245,166,35,0.4);
+    color: var(--amber); font-size: 0.72rem; font-family: var(--mono);
+    padding: 3px 10px; border-radius: 99px;
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  .file-desc {
+    font-size: 0.83rem; color: var(--fog); line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .file-category-badge {
+    font-size: 0.72rem; font-family: var(--mono);
+    padding: 2px 10px; border-radius: 99px;
+    background: var(--navy3); color: var(--muted);
+    align-self: flex-start;
+  }
+
+  /* ── MODALS ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(13,27,42,0.85);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500; padding: 24px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--navy2);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%; max-width: 440px;
+    transform: translateY(16px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .modal-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+    background: rgba(245,166,35,0.12); flex-shrink: 0;
+  }
+  .modal-header h2 { font-size: 1.15rem; font-weight: 600; }
+  .modal-header p { font-size: 0.83rem; color: var(--muted); margin-top: 3px; }
+  .modal-body { margin-bottom: 24px; }
+
+  .pin-inputs {
+    display: flex; gap: 10px; justify-content: center; margin: 20px 0;
+  }
+  .pin-inputs input {
+    width: 52px; height: 60px;
+    text-align: center; font-size: 1.4rem; font-family: var(--mono); font-weight: 600;
+    border-radius: 10px; letter-spacing: 0;
+  }
+
+  .pin-error {
+    text-align: center; color: var(--danger); font-size: 0.85rem;
+    margin-top: 8px; display: none;
+  }
+  .pin-error.visible { display: block; }
+
+  .lock-anim {
+    font-size: 3rem; text-align: center; margin-bottom: 8px;
+    transition: transform 0.3s;
+  }
+  .lock-anim.shake {
+    animation: shake 0.4s;
+  }
+  .lock-anim.unlock {
+    animation: pop 0.3s;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px) rotate(-5deg); }
+    40% { transform: translateX(6px) rotate(5deg); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3) rotate(10deg); }
+    100% { transform: scale(1); }
+  }
+
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center; padding: 64px 24px;
+  }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 1.1rem; margin-bottom: 8px; }
+  .empty-state p { color: var(--muted); font-size: 0.88rem; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--navy2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    font-size: 0.88rem; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.25s; z-index: 600; max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.info { border-left: 3px solid var(--amber); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; padding: 24px;
+    color: var(--muted); font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+  }
+  footer span { color: var(--amber); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    header { padding: 14px 16px; }
+    .hero { padding: 40px 16px 32px; }
+    main { padding: 28px 16px 60px; }
+    .files-controls { flex-direction: column; align-items: stretch; }
+    .filter-tabs { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <span class="logo-icon">🗄️</span>
+    Docu<span>Vault</span>
+  </div>
+  <nav>
+    <button class="active" onclick="switchTab('browse')">Browse Files</button>
+    <button onclick="switchTab('upload')">Upload</button>
+  </nav>
+</header>
+
+<!-- STATS -->
+<div class="stats-bar" id="statsBar">
+  <div class="stat"><div class="stat-val" id="statTotal">0</div><div class="stat-label">Total Files</div></div>
+  <div class="stat"><div class="stat-val" id="statLocked">0</div><div class="stat-label">Locked Files</div></div>
+  <div class="stat"><div class="stat-val" id="statSize">0 KB</div><div class="stat-label">Total Size</div></div>
+  <div class="stat"><div class="stat-val" id="statDownloads">0</div><div class="stat-label">Downloads</div></div>
+</div>
+
+<main>
+
+  <!-- ── UPLOAD TAB ── -->
+  <div id="uploadTab" style="display:none">
+    <div class="hero" style="padding-top:24px">
+      <div class="hero-eyebrow">Upload</div>
+      <h1>Add a <em>new file</em></h1>
+      <p>Upload documents, images, archives and more. Choose whether to keep them open or protect them with a PIN.</p>
+    </div>
+
+    <div class="upload-section">
+      <div class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" multiple>
+        <div class="upload-icon">📂</div>
+        <h3>Drop files here or click to browse</h3>
+        <p>All file types supported</p>
+        <div class="formats">
+          <span class="tag">PDF</span><span class="tag">DOCX</span>
+          <span class="tag">XLSX</span><span class="tag">ZIP</span>
+          <span class="tag">JPG/PNG</span><span class="tag">MP4</span>
+          <span class="tag">TXT</span><span class="tag">+ more</span>
+        </div>
+      </div>
+
+      <div class="upload-form" id="uploadForm">
+        <div class="section-title">File Details</div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>File Name</label>
+            <input type="text" id="uploadName" placeholder="e.g. Project Report 2024">
+          </div>
+          <div class="form-group full">
+            <label>Description (optional)</label>
+            <textarea id="uploadDesc" placeholder="Brief description of this file..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select id="uploadCat">
+              <option value="general">General</option>
+              <option value="document">Document</option>
+              <option value="spreadsheet">Spreadsheet</option>
+              <option value="image">Image</option>
+              <option value="archive">Archive</option>
+              <option value="video">Video</option>
+              <option value="audio">Audio</option>
+              <option value="code">Code / Data</option>
+            </select>
+          </div>
+
+          <div class="lock-toggle" id="lockToggle" onclick="toggleLock()">
+            <div class="toggle-switch"></div>
+            <div class="lock-text">
+              <strong>🔒 Password Protect</strong>
+              <span>Require a PIN to download this file</span>
+            </div>
+          </div>
+
+          <div class="pin-field form-group full" id="pinField">
+            <label>Set PIN / Password</label>
+            <input type="password" id="uploadPin" placeholder="Enter a PIN or password for this file" autocomplete="new-password">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; justify-content:flex-end;">
+          <button class="btn btn-outline" onclick="cancelUpload()">Cancel</button>
+          <button class="btn btn-primary" onclick="confirmUpload()">📤 Upload File</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BROWSE TAB ── -->
+  <div id="browseTab">
+    <div class="hero">
+      <div class="hero-eyebrow">DocuVault</div>
+      <h1>Your <em>secure</em> file library</h1>
+      <p>Upload, manage, and share documents. Lock sensitive files with a PIN — only those with the key can download.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="switchTab('upload')">📤 Upload File</button>
+        <button class="btn btn-outline" onclick="scrollToFiles()">Browse Files ↓</button>
+      </div>
+    </div>
+
+    <div class="files-section" id="filesAnchor">
+      <div class="section-title">All Files</div>
+      <div class="files-controls">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search by name, type, category..." oninput="renderFiles()">
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="setFilter('all', this)">All</button>
+          <button class="filter-tab" onclick="setFilter('unlocked', this)">Open</button>
+          <button class="filter-tab" onclick="setFilter('locked', this)">🔒 Locked</button>
+        </div>
+      </div>
+      <div class="files-grid" id="filesGrid"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL: PIN Unlock -->
+<div class="modal-overlay" id="unlockModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-icon">🔐</div>
+      <div>
+        <h2>Protected File</h2>
+        <p id="modalFileName">Enter the PIN to download</p>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="lock-anim" id="lockAnim">🔒</div>
+      <p style="text-align:center; color:var(--muted); font-size:0.88rem; margin-bottom:4px;">
+        This file is password-protected. Enter the PIN below.
+      </p>
+      <div class="pin-inputs" id="pinInputs">
+        <input type="password" maxlength="1" class="pin-digit" oninput="pinNext(this,0)" onkeydown="pinBack(this,0,event)">
+        <input type="password" maxlength="1" class="pin-digit" oninput="pinNext(this,1)" onkeydown="pinBack(this,1,event)">
+        <input type="password" maxlength="1" class="pin-digit" oninput="pinNext(this,2)" onkeydown="pinBack(this,2,event)">
+        <input type="password" maxlength="1" class="pin-digit" oninput="pinNext(this,3)" onkeydown="pinBack(this,3,event)">
+      </div>
+      <p style="text-align:center; color:var(--muted); font-size:0.78rem; margin-bottom:8px;">
+        — or enter a longer password —
+      </p>
+      <input type="password" id="fullPinInput" placeholder="Full password / PIN" style="width:100%">
+      <div class="pin-error" id="pinError">❌ Incorrect PIN. Please try again.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('unlockModal')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="attemptUnlock()">Unlock & Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Delete confirm -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-icon" style="background:rgba(224,92,92,0.12)">🗑️</div>
+      <div>
+        <h2>Delete File?</h2>
+        <p id="deleteModalName">This action cannot be undone.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('deleteModal')">Cancel</button>
+      <button class="btn btn-danger btn-sm" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<footer>
+  Built with ❤️ — <span>DocuVault</span> &copy; 2024 &nbsp;·&nbsp; Secure file storage & sharing
+</footer>
+
+<script>
+// ───────── STATE ─────────
+let files = JSON.parse(localStorage.getItem('docuvault_files') || '[]');
+let currentFilter = 'all';
+let pendingDownloadId = null;
+let pendingDeleteId = null;
+let pendingFile = null;
+let isLocked = false;
+let downloadCount = parseInt(localStorage.getItem('docuvault_downloads') || '0');
+
+// Sample data on first load
+if (files.length === 0) {
+  files = [
+    {
+      id: 'f1', name: 'Project Proposal 2024.pdf', type: 'pdf', size: 245000,
+      desc: 'Final project proposal for the engineering department review.',
+      category: 'document', locked: false, pin: null,
+      uploaded: new Date(Date.now() - 86400000*2).toISOString(), downloads: 12
+    },
+    {
+      id: 'f2', name: 'Financial Report Q3.xlsx', type: 'xls', size: 88000,
+      desc: 'Third quarter financial breakdown and projections.',
+      category: 'spreadsheet', locked: true, pin: '1234',
+      uploaded: new Date(Date.now() - 86400000*5).toISOString(), downloads: 3
+    },
+    {
+      id: 'f3', name: 'Team Photo — Accra Trip.jpg', type: 'img', size: 1800000,
+      desc: 'Group photo from the Accra team-building trip.',
+      category: 'image', locked: false, pin: null,
+      uploaded: new Date(Date.now() - 86400000*1).toISOString(), downloads: 27
+    },
+    {
+      id: 'f4', name: 'Staff Records (Confidential).zip', type: 'zip', size: 560000,
+      desc: 'Archived staff records — restricted access.',
+      category: 'archive', locked: true, pin: 'school2024',
+      uploaded: new Date(Date.now() - 86400000*10).toISOString(), downloads: 1
+    },
+    {
+      id: 'f5', name: 'Meeting Notes — Nov.docx', type: 'doc', size: 32000,
+      desc: 'Minutes from the November department meeting.',
+      category: 'document', locked: false, pin: null,
+      uploaded: new Date(Date.now() - 86400000*3).toISOString(), downloads: 8
+    },
+    {
+      id: 'f6', name: 'Intro to Python.txt', type: 'txt', size: 14000,
+      desc: 'Quick-start notes on Python for beginners.',
+      category: 'code', locked: false, pin: null,
+      uploaded: new Date(Date.now() - 86400000*7).toISOString(), downloads: 19
+    }
+  ];
+  saveFiles();
+}
+
+function saveFiles() {
+  localStorage.setItem('docuvault_files', JSON.stringify(files));
+  localStorage.setItem('docuvault_downloads', downloadCount.toString());
+}
+
+// ───────── NAV ─────────
+function switchTab(tab) {
+  document.getElementById('browseTab').style.display = tab === 'browse' ? '' : 'none';
+  document.getElementById('uploadTab').style.display  = tab === 'upload'  ? '' : 'none';
+  document.querySelectorAll('nav button').forEach((b,i) => {
+    b.classList.toggle('active', (tab === 'browse' && i === 0) || (tab === 'upload' && i === 1));
+  });
+  if (tab === 'browse') renderFiles();
+}
+function scrollToFiles() {
+  document.getElementById('filesAnchor').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ───────── FILE TYPE ─────────
+function getFileIcon(type) {
+  const map = {
+    pdf: ['📄','icon-pdf'], doc: ['📝','icon-doc'], docx: ['📝','icon-doc'],
+    xls: ['📊','icon-xls'], xlsx: ['📊','icon-xls'],
+    img: ['🖼️','icon-img'], jpg: ['🖼️','icon-img'], jpeg: ['🖼️','icon-img'], png: ['🖼️','icon-img'],
+    zip: ['🗜️','icon-zip'], rar: ['🗜️','icon-zip'],
+    txt: ['📃','icon-txt'], md: ['📃','icon-txt'],
+    vid: ['🎬','icon-vid'], mp4: ['🎬','icon-vid'],
+  };
+  return map[type] || ['📁','icon-default'];
+}
+function fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+}
+
+// ───────── RENDER FILES ─────────
+function renderFiles() {
+  const grid = document.getElementById('filesGrid');
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = files.filter(f => {
+    const matchSearch = f.name.toLowerCase().includes(q) || f.category.toLowerCase().includes(q) || (f.desc||'').toLowerCase().includes(q);
+    const matchFilter = currentFilter === 'all' ? true : currentFilter === 'locked' ? f.locked : !f.locked;
+    return matchSearch && matchFilter;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🗂️</div>
+      <h3>No files found</h3>
+      <p>${q ? 'No matches for "'+q+'".' : 'Upload your first file to get started.'}</p>
+    </div>`;
+    updateStats();
+    return;
+  }
+
+  grid.innerHTML = filtered.map(f => {
+    const [icon, iconClass] = getFileIcon(f.type);
+    return `
+    <div class="file-card ${f.locked ? 'locked-card' : ''}">
+      ${f.locked ? `<div class="lock-badge">🔒 Protected</div>` : ''}
+      <div class="card-top">
+        <div class="file-icon ${iconClass}">${icon}</div>
+        <div class="file-meta">
+          <div class="file-name" title="${f.name}">${f.name}</div>
+          <div class="file-info">
+            <span>${fmtSize(f.size)}</span>
+            <span>${fmtDate(f.uploaded)}</span>
+            <span>↓ ${f.downloads}</span>
+          </div>
+        </div>
+      </div>
+      ${f.desc ? `<div class="file-desc">${f.desc}</div>` : ''}
+      <span class="file-category-badge">${f.category}</span>
+      <div class="card-actions">
+        <button class="btn btn-primary btn-sm" onclick="handleDownload('${f.id}')">
+          ${f.locked ? '🔐 Unlock & Download' : '⬇️ Download'}
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="handleDelete('${f.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateStats();
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = files.length;
+  document.getElementById('statLocked').textContent = files.filter(f=>f.locked).length;
+  const totalSize = files.reduce((s,f)=>s+f.size,0);
+  document.getElementById('statSize').textContent = fmtSize(totalSize);
+  document.getElementById('statDownloads').textContent = downloadCount;
+}
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderFiles();
+}
+
+// ───────── UPLOAD ─────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) handleFileSelect(fileInput.files[0]);
+});
+
+function handleFileSelect(file) {
+  pendingFile = file;
+  document.getElementById('uploadName').value = file.name;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const catMap = {
+    pdf:'document', doc:'document', docx:'document',
+    xls:'spreadsheet', xlsx:'spreadsheet',
+    jpg:'image', jpeg:'image', png:'image', gif:'image', webp:'image',
+    zip:'archive', rar:'archive', '7z':'archive',
+    mp4:'video', mov:'video', avi:'video',
+    txt:'code', js:'code', py:'code', html:'code', css:'code',
+  };
+  if (catMap[ext]) document.getElementById('uploadCat').value = catMap[ext];
+  document.getElementById('uploadForm').classList.add('visible');
+  document.getElementById('uploadForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function toggleLock() {
+  isLocked = !isLocked;
+  document.getElementById('lockToggle').classList.toggle('locked', isLocked);
+  document.getElementById('pinField').classList.toggle('visible', isLocked);
+  if (isLocked) document.getElementById('uploadPin').focus();
+}
+
+function cancelUpload() {
+  pendingFile = null; isLocked = false;
+  document.getElementById('uploadForm').classList.remove('visible');
+  document.getElementById('lockToggle').classList.remove('locked');
+  document.getElementById('pinField').classList.remove('visible');
+  document.getElementById('uploadPin').value = '';
+  document.getElementById('uploadName').value = '';
+  document.getElementById('uploadDesc').value = '';
+  fileInput.value = '';
+}
+
+function confirmUpload() {
+  if (!pendingFile) { showToast('⚠️ No file selected.', 'error'); return; }
+  const name = document.getElementById('uploadName').value.trim() || pendingFile.name;
+  const desc = document.getElementById('uploadDesc').value.trim();
+  const cat  = document.getElementById('uploadCat').value;
+  const pin  = isLocked ? document.getElementById('uploadPin').value.trim() : null;
+
+  if (isLocked && !pin) { showToast('Please enter a PIN for the locked file.', 'error'); return; }
+
+  const ext = pendingFile.name.split('.').pop().toLowerCase();
+  const typeMap = { pdf:'pdf', doc:'doc', docx:'doc', xls:'xls', xlsx:'xls', jpg:'img', jpeg:'img', png:'img', gif:'img', zip:'zip', rar:'zip', mp4:'vid', txt:'txt' };
+
+  const newFile = {
+    id: 'f' + Date.now(),
+    name, type: typeMap[ext] || 'default',
+    size: pendingFile.size, desc, category: cat,
+    locked: isLocked, pin,
+    uploaded: new Date().toISOString(), downloads: 0
+  };
+  files.unshift(newFile);
+  saveFiles();
+  cancelUpload();
+  showToast(`✅ "${name}" uploaded successfully!`, 'success');
+  switchTab('browse');
+}
+
+// ───────── DOWNLOAD ─────────
+function handleDownload(id) {
+  const f = files.find(f => f.id === id);
+  if (!f) return;
+  if (f.locked) {
+    pendingDownloadId = id;
+    document.getElementById('modalFileName').textContent = f.name;
+    document.querySelectorAll('.pin-digit').forEach(i => i.value = '');
+    document.getElementById('fullPinInput').value = '';
+    document.getElementById('pinError').classList.remove('visible');
+    document.getElementById('lockAnim').textContent = '🔒';
+    openModal('unlockModal');
+    setTimeout(() => document.querySelector('.pin-digit').focus(), 300);
+  } else {
+    doDownload(f);
+  }
+}
+
+function doDownload(f) {
+  f.downloads++;
+  downloadCount++;
+  saveFiles();
+  renderFiles();
+  showToast(`⬇️ Downloading "${f.name}"`, 'info');
+}
+
+// PIN input navigation
+function pinNext(el, idx) {
+  const digits = document.querySelectorAll('.pin-digit');
+  if (el.value && idx < digits.length - 1) digits[idx + 1].focus();
+  document.getElementById('pinError').classList.remove('visible');
+}
+function pinBack(el, idx, e) {
+  const digits = document.querySelectorAll('.pin-digit');
+  if (e.key === 'Backspace' && !el.value && idx > 0) digits[idx - 1].focus();
+  if (e.key === 'Enter') attemptUnlock();
+}
+
+function attemptUnlock() {
+  const f = files.find(f => f.id === pendingDownloadId);
+  if (!f) return;
+
+  const digits = [...document.querySelectorAll('.pin-digit')].map(i => i.value).join('');
+  const full   = document.getElementById('fullPinInput').value.trim();
+  const entered = full || digits;
+
+  const lockAnim = document.getElementById('lockAnim');
+
+  if (entered === f.pin) {
+    lockAnim.textContent = '🔓';
+    lockAnim.classList.add('unlock');
+    setTimeout(() => lockAnim.classList.remove('unlock'), 400);
+    setTimeout(() => {
+      closeModal('unlockModal');
+      doDownload(f);
+    }, 500);
+  } else {
+    lockAnim.classList.add('shake');
+    setTimeout(() => lockAnim.classList.remove('shake'), 500);
+    document.getElementById('pinError').classList.add('visible');
+    document.querySelectorAll('.pin-digit').forEach(i => i.value = '');
+    document.getElementById('fullPinInput').value = '';
+    setTimeout(() => document.querySelector('.pin-digit').focus(), 100);
+  }
+}
+
+// ───────── DELETE ─────────
+function handleDelete(id) {
+  pendingDeleteId = id;
+  const f = files.find(f => f.id === id);
+  document.getElementById('deleteModalName').textContent = `"${f.name}"`;
+  openModal('deleteModal');
+}
+function confirmDelete() {
+  files = files.filter(f => f.id !== pendingDeleteId);
+  saveFiles();
+  renderFiles();
+  closeModal('deleteModal');
+  showToast('🗑️ File deleted.', 'info');
+}
+
+// ───────── MODALS ─────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ───────── TOAST ─────────
+let toastTimer;
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ───────── INIT ─────────
+renderFiles();
+</script>
+</body>
+</html>
